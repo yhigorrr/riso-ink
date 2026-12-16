@@ -1,0 +1,35 @@
+{
+    "name": "riso-ink",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Risograph ink for React: plates, overlap, grain and bleed in WebGL2",
+    "license": "MIT",
+    "packageManager": "pnpm@10.34.6",
+    "exports": {
+        ".": "./index.ts",
+        "./glsl": "./lib/glsl.ts"
+    },
+    "files": [
+        "components",
+        "lib",
+        "index.ts"
+    ],
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "lint:comments": "node scripts/check-comments.mjs",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "peerDependencies": {
+        "react": ">=19",
+        "react-dom": ">=19"
+    },
+    "devDependencies": {
+        "@types/react": "^19.2.0",
+        "@types/react-dom": "^19.2.0",
+        "prettier": "^3.9.10",
+        "react": "^19.2.8",
+        "react-dom": "^19.2.8",
+        "typescript": "^5.9.3"
+    }
+}
