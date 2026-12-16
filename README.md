@@ -4,7 +4,7 @@ The infamous soy ink for the browser.
 
 Risograph ink for React: up to four inks, each on its own plate, multiplied where they overlap,
 with grain, chips and a rough edge. It is the print engine behind
-[riso.yhigorrr.xyz](https://riso.yhigorrr.xyz).
+[riso.yhigorrr.xyz](https://riso.yhigorrr.xyz) ([source](https://github.com/yhigorrr/riso)).
 
 ## Install
 
