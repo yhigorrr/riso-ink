@@ -10,7 +10,7 @@ import {
     type Ref,
 } from "react";
 import { Printed } from "../lib/context";
-import { PRINT_FRAG, link } from "../lib/shader";
+import { PRINT_FRAG, assemble } from "../lib/shader";
 import { SEED, bleedScale, edgeContrast, edgeFrequency } from "../lib/texture";
 import type { Texture } from "../lib/texture";
 
@@ -204,9 +204,9 @@ export default function Print({
             antialias: false,
             preserveDrawingBuffer: true,
         });
-        const program = gl && link(gl, PRINT_FRAG);
+        const program = gl && assemble(gl, PRINT_FRAG);
         if (!gl || !program) return;
-        gl.useProgram(program);
+        let ready = false;
         const uniform = (name: string) => gl.getUniformLocation(program, name);
         const textures = [0, 1, 2, 3].map((i) => {
             const texture = gl.createTexture();
@@ -216,7 +216,6 @@ export default function Print({
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 1, 1, 0, gl.RG, gl.UNSIGNED_BYTE, null);
-            gl.uniform1i(uniform(`plate${i}`), i);
             return texture;
         });
         const ctx = document.createElement("canvas").getContext("2d")!;
@@ -234,6 +233,7 @@ export default function Print({
         let sh = 0;
 
         const print = (fixed?: number) => {
+            if (!ready) return;
             const { texture, seed, sheet, mixing } = latest.current;
             const elements = [...box.querySelectorAll<HTMLElement>("[data-plate]")];
             let plates: [string, HTMLElement[]][];
@@ -409,6 +409,23 @@ export default function Print({
             gl.uniform1i(uniform("surface"), enabled ? 1 : 0);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
+        const parallel = gl.getExtension("KHR_parallel_shader_compile");
+        const begin = () => {
+            if (!live) return;
+            if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+                requestAnimationFrame(begin);
+                return;
+            }
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                console.error(gl.getProgramInfoLog(program));
+                return;
+            }
+            gl.useProgram(program);
+            [0, 1, 2, 3].forEach((i) => gl.uniform1i(uniform(`plate${i}`), i));
+            ready = true;
+            reprint();
+        };
+        begin();
         const all = () => reprint();
         document.fonts.ready.then(all);
         document.fonts.addEventListener("loadingdone", all);

@@ -201,7 +201,7 @@ void main() {
         : vec4(0.0, 0.0, 0.0, risoTook(at, seed, grain, chips, 0.0, tile));
 }`;
 
-export function link(gl: WebGL2RenderingContext, frag: string) {
+export function assemble(gl: WebGL2RenderingContext, frag: string) {
     const program = gl.createProgram()!;
     for (const [type, src] of [
         [gl.VERTEX_SHADER, VERT],
@@ -213,6 +213,11 @@ export function link(gl: WebGL2RenderingContext, frag: string) {
         gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
+    return program;
+}
+
+export function link(gl: WebGL2RenderingContext, frag: string) {
+    const program = assemble(gl, frag);
     if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
     console.error(gl.getProgramInfoLog(program));
 }
