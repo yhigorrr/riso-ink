@@ -4,11 +4,17 @@ export type Texture = {
     chips: number;
     edgeSize: number;
     bleed: number;
+    /** how far ink soaks past its edge, in px */
+    spread?: number;
     /** grain recipe; classic stretches with its element, the rest keep their size */
     mode?: "classic" | "fine" | "soft" | "screen";
     /** texture px per print px, 1 is life size */
     scale?: number;
+    /** round specks, for a print seen enlarged; classic only */
+    round?: boolean;
     mottle?: number;
+    /** stripes of thinner ink across the sheet */
+    banding?: number;
     overprint?: number;
     /** halftone pitch in px */
     spacing?: number;

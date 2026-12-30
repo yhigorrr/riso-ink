@@ -44,18 +44,22 @@ const RING =
 Give the `Print` a size and `position: relative`; its canvas fills it.
 
 - **`Print`** draws its inks onto one sheet. `texture` sets the finish, `seed` the noise.
-  `sheet={[900, 1080]}` fixes the print's size in px, so the texture scales with the box. Its
-  `ref` gives `reprint`, `inked(x, y)`, `exportPng` and `exportTexture`.
+  `sheet={[900, 1080]}` fixes the print's size in px, so the texture scales with the box.
+  `mixing="layered"` lays the inks down in plate order in linear light, so thin ink stays
+  saturated and a later ink sits slightly on top; `"opaque"` makes that top ink stronger. The
+  default is a flat multiply. Its `ref` gives `reprint`, `inked(x, y)`, `exportPng` and `exportTexture`.
 - **`Ink`** inside a `Print` is one line of type or a `shape`, an even-odd SVG path in a
   100 x 100 box. Elements of one colour share a plate, up to 16 each; `slot` (0 to 3) fixes the
   plate instead. Outside a `Print`, or with `html`, it inks any HTML as one flat colour, so it
-  suits type, lines and drawings but not photos.
+  suits type, lines and drawings but not photos. A `canvas` carrying the same `data-plate`
+  attributes prints from its own pixels, drawn in `#f00`.
 - **`SelectionBox`** is a selection frame in the same ink: lines, punched corner squares and an
   optional badge. Pass `corners` (nw, ne, sw, se in px), or leave them out to frame a parent that
   is a size container.
 - **`TEXTURES`** holds two finishes, `pen` and `poster`. A `Texture` is `grain`, `chips`,
   `edgeSize` and `bleed` from 0 to 100, plus an optional `mode`: `classic`, `fine`, `soft` or
-  `screen` (halftone).
+  `screen` (halftone). `spread` is how far ink soaks past its edge in px, and `banding` (0 to 100) thins it in stripes across the sheet. `scale` sizes the grain apart from the edge (1 is
+  one speck per px, 1/3 is three times finer), and `round` makes classic specks round.
 
 `riso-ink/glsl` exports `RISO_GLSL`, the grain and noise functions for a GLSL ES 3.0 shader of
 your own.

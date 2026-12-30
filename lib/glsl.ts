@@ -19,16 +19,21 @@ float risoFractal(vec2 p, int s, ivec2 per) {
 vec2 risoWobble(vec2 q, int s, ivec2 per) {
     return vec2(risoFractal(q, s + 54, per), risoFractal(q, s + 55, per));
 }
-bool risoChipped(vec2 p, int s, float chips, ivec2 tile) {
-    if (chips <= 0.0) return false;
+float risoChip(vec2 p, int s, float chips, ivec2 tile, float soft) {
+    if (chips <= 0.0) return 0.0;
     ivec2 c = ivec2(floor(p / 13.0));
     ivec2 w = ivec2(risoWrap(c.x, tile.x / 13), risoWrap(c.y, tile.y / 13));
-    if (risoNoise(w.x, w.y, s + 940) >= chips) return false;
+    if (risoNoise(w.x, w.y, s + 940) >= chips) return 0.0;
     vec2 centre = vec2(c) * 13.0 + 4.0 + vec2(risoNoise(w.x, w.y, s + 941), risoNoise(w.x, w.y, s + 942)) * 5.0;
     float r = 1.0 + risoNoise(w.x, w.y, s + 943) * 2.3;
     vec2 d = p - centre;
     d.y /= 0.45 + risoNoise(w.x, w.y, s + 944) * 0.5;
-    return dot(d, d) < r * r * (0.55 + risoSmooth(p * 0.8, s + 945, ivec2(vec2(tile) * 0.8)));
+    float reach = r * r * (0.55 + risoSmooth(p * 0.8, s + 945, ivec2(vec2(tile) * 0.8)));
+    if (soft <= 0.0) return float(dot(d, d) < reach);
+    return 1.0 - smoothstep(sqrt(reach) - soft, sqrt(reach) + soft, length(d));
+}
+bool risoChipped(vec2 p, int s, float chips, ivec2 tile) {
+    return risoChip(p, s, chips, tile, 0.0) > 0.5;
 }
 float risoTook(vec2 paper, int s, float grain, float chips, float soft, ivec2 tile) {
     vec2 p = floor(paper);

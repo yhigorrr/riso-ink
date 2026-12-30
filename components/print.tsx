@@ -79,6 +79,10 @@ function draw(ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect, dpr:
     ctx.translate(x, y);
     ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
     ctx.translate(-x, -y);
+    if (el instanceof HTMLCanvasElement) {
+        ctx.drawImage(el, e.left - box.left, e.top - box.top, e.width, e.height);
+        return { paper, zoom };
+    }
     const shape = el.dataset.shape;
     if (shape) {
         ctx.translate(e.left - box.left, e.top - box.top);
@@ -110,6 +114,7 @@ export default function Print({
     seed = SEED,
     sheet,
     blend = "multiply",
+    mixing = "multiply",
     ref,
     onPrint,
     className = "",
@@ -119,6 +124,8 @@ export default function Print({
     seed?: number;
     sheet?: [number, number];
     blend?: CSSProperties["mixBlendMode"];
+    /** how inks overlap: a flat multiply, layered in print order, or opaque for a stronger top ink */
+    mixing?: "multiply" | "layered" | "opaque";
     ref?: Ref<PrintHandle>;
     onPrint?: () => void;
     className?: string;
@@ -132,6 +139,7 @@ export default function Print({
         onPrint,
         seed,
         sheet,
+        mixing,
         size: [0, 0] as [number, number],
         reprint: (() => {}) as (el?: HTMLElement) => void,
         printNow: (() => {}) as (detail?: number) => void,
@@ -226,7 +234,7 @@ export default function Print({
         let sh = 0;
 
         const print = (fixed?: number) => {
-            const { texture, seed, sheet } = latest.current;
+            const { texture, seed, sheet, mixing } = latest.current;
             const elements = [...box.querySelectorAll<HTMLElement>("[data-plate]")];
             let plates: [string, HTMLElement[]][];
             if (elements.some((el) => el.dataset.ink !== undefined)) {
@@ -315,6 +323,7 @@ export default function Print({
             );
             gl.uniform1i(uniform("count"), plates.length);
             gl.uniform1i(uniform("seed"), seed);
+            gl.uniform1i(uniform("mixing"), { multiply: 0, layered: 1, opaque: 2 }[mixing]);
             gl.uniform1f(uniform("unit"), unit);
             gl.uniform1f(uniform("detail"), detail);
             gl.uniform2f(uniform("size"), w / detail, h / detail);
@@ -323,11 +332,14 @@ export default function Print({
             gl.uniform1f(uniform("edge"), edgeFrequency(texture));
             gl.uniform1f(uniform("bleed"), bleedScale(texture));
             gl.uniform1f(uniform("contrast"), edgeContrast(texture));
+            gl.uniform1f(uniform("spread"), texture.spread ?? 0);
+            gl.uniform1f(uniform("banding"), (texture.banding ?? 0) / 100);
             gl.uniform1i(
                 uniform("textureMode"),
                 { fine: 0, soft: 1, screen: 2, classic: 3 }[texture.mode ?? "classic"],
             );
             gl.uniform1f(uniform("textureScale"), texture.scale ?? 1);
+            gl.uniform1i(uniform("rounded"), texture.round ? 1 : 0);
             gl.uniform1f(uniform("mottle"), (texture.mottle ?? texture.grain) / 100);
             gl.uniform1f(uniform("overprint"), (texture.overprint ?? 0) / 100);
             gl.uniform1f(uniform("spacing"), texture.spacing ?? 4);
@@ -356,8 +368,11 @@ export default function Print({
         const reprint = (el?: HTMLElement) => {
             const only = el ?? "all";
             dirty = dirty === null || dirty === only ? only : "all";
-            cancelAnimationFrame(frame);
-            if (live) frame = requestAnimationFrame(() => print());
+            if (live && !frame)
+                frame = requestAnimationFrame(() => {
+                    frame = 0;
+                    print();
+                });
         };
         latest.current.reprint = reprint;
         latest.current.printNow = (detail) => {
@@ -367,6 +382,7 @@ export default function Print({
         latest.current.inked = (x, y) => {
             if (dirty !== null) {
                 cancelAnimationFrame(frame);
+                frame = 0;
                 print();
             }
             const bounds = box.getBoundingClientRect();
@@ -410,7 +426,7 @@ export default function Print({
     }, []);
 
     useEffect(() => {
-        latest.current = { ...latest.current, texture, onPrint, seed, sheet };
+        latest.current = { ...latest.current, texture, onPrint, seed, sheet, mixing };
         latest.current.reprint();
     });
 
