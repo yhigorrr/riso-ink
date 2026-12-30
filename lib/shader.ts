@@ -49,12 +49,14 @@ float shade(vec4 a, vec4 b, vec4 c, float above) {
     return max(peak(a * step(a, limit)), max(peak(b * step(b, limit)), peak(c * step(c, limit))));
 }
 vec4 reached(vec4 v, float tone) { return clamp((v / max(tone, 0.001) - 1.0) * 8.0 + 1.0, 0.0, 1.0); }
-float held(vec4 a, vec4 b, vec4 c, float tone) {
+float averaged(vec4 a, vec4 b, vec4 c) {
     vec4 wa = vec4(TAPS[0].z, TAPS[1].z, TAPS[2].z, TAPS[3].z);
     vec4 wb = vec4(TAPS[4].z, TAPS[5].z, TAPS[6].z, TAPS[7].z);
     vec4 wc = vec4(TAPS[8].z, TAPS[9].z, TAPS[10].z, TAPS[11].z);
-    float sum = dot(wa, reached(a, tone)) + dot(wb, reached(b, tone)) + dot(wc, reached(c, tone));
-    return tone * min(1.0, 2.0 * sum / dot(wa + wb + wc, vec4(1.0)));
+    return (dot(wa, a) + dot(wb, b) + dot(wc, c)) / dot(wa + wb + wc, vec4(1.0));
+}
+float held(vec4 a, vec4 b, vec4 c, float tone) {
+    return tone * min(1.0, 2.0 * averaged(reached(a, tone), reached(b, tone), reached(c, tone)));
 }
 float laid(sampler2D plate, vec2 at, int s) {
     vec2 uv = at * unit / size;
@@ -69,7 +71,7 @@ float laid(sampler2D plate, vec2 at, int s) {
     tone = shade(a, b, c, tone);
     most = max(most, held(a, b, c, tone));
     tone = shade(a, b, c, tone);
-    return max(most, held(a, b, c, tone));
+    return max(max(most, held(a, b, c, tone)), averaged(a, b, c));
 }
 float took(vec2 cell, mat2 pixel, int s, float soft) {
     float n = clamp(ceil(max(length(pixel[0]), length(pixel[1])) - 0.01), 1.0, 3.0);
