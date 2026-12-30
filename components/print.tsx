@@ -133,6 +133,7 @@ export default function Print({
 }) {
     const boxRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const programRef = useRef<WebGLProgram>(null);
     const [printed, setPrinted] = useState(false);
     const latest = useRef({
         texture,
@@ -204,7 +205,7 @@ export default function Print({
             antialias: false,
             preserveDrawingBuffer: true,
         });
-        const program = gl && assemble(gl, PRINT_FRAG);
+        const program = gl && (programRef.current ??= assemble(gl, PRINT_FRAG));
         if (!gl || !program) return;
         let ready = false;
         const uniform = (name: string) => gl.getUniformLocation(program, name);
@@ -437,8 +438,6 @@ export default function Print({
             observer.disconnect();
             document.fonts.removeEventListener("loadingdone", all);
             textures.forEach((texture) => gl.deleteTexture(texture));
-            gl.getAttachedShaders(program)?.forEach((shader) => gl.deleteShader(shader));
-            gl.deleteProgram(program);
         };
     }, []);
 

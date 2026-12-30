@@ -211,6 +211,7 @@ export function assemble(gl: WebGL2RenderingContext, frag: string) {
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
         gl.attachShader(program, shader);
+        gl.deleteShader(shader);
     }
     gl.linkProgram(program);
     return program;
